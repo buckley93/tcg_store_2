@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-create-order-items
+      author: tcgstore
+      changes:
+        - createTable:
+            tableName: order_items
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true } }
+              - column: { name: order_id, type: BIGINT, constraints: { nullable: false, foreignKeyName: fk_oi_order, references: orders(id), deleteCascade: true } }
+              - column: { name: item_type, type: VARCHAR(10), constraints: { nullable: false } }
+              - column: { name: item_id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: description, type: VARCHAR(400), constraints: { nullable: false } }
+              - column: { name: unit_price, type: "NUMERIC(10,2)", constraints: { nullable: false } }
+              - column: { name: quantity, type: INT, constraints: { nullable: false } }

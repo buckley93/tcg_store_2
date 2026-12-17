@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: backend, namespace: tcg-store }
+spec:
+  # Keep at 1 unless you add a scheduler lock (e.g. ShedLock): the daily price job and the unpaid-order
+  # cleanup run inside the app and would otherwise run once per replica.
+  replicas: 1
+  selector: { matchLabels: { app: backend } }
+  template:
+    metadata:
+      labels: { app: backend }
+      annotations:                      # lets Prometheus find the metrics port (internal only, not in the Service)
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8081"
+        prometheus.io/path: /actuator/prometheus
+    spec:
+      containers:
+        - name: backend
+          image: YOUR_REGISTRY/tcg-backend:1.0.0      # <- build & push, see README
+          ports: [{ containerPort: 8080 }, { containerPort: 8081, name: management }]
+          envFrom:
+            - configMapRef: { name: tcg-config }
+            - secretRef: { name: tcg-secrets }
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: 8081 }, initialDelaySeconds: 20, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /actuator/health/liveness, port: 8081 }, initialDelaySeconds: 40, periodSeconds: 10 }
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 1Gi } }
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: backend, namespace: tcg-store }
+spec:
+  selector: { app: backend }
+  ports: [{ port: 8080, targetPort: 8080 }]

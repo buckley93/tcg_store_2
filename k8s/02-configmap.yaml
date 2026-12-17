@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: tcg-config, namespace: tcg-store }
+data:
+  DB_URL: jdbc:postgresql://postgres:5432/tcgstore
+  DB_USER: tcg
+  FRONTEND_URL: https://shop.yourdomain.com
+  SENTRY_ENVIRONMENT: production
+  OWNER_EMAIL: you@example.com
+  MAIL_FROM: orders@yourdomain.com
+  SMTP_HOST: smtp.example.com
+  SMTP_PORT: "587"
+  CORS_ORIGINS: https://shop.yourdomain.com,capacitor://localhost,http://localhost
+  SHIP_FROM_NAME: "Your Store Name"
+  SHIP_FROM_STREET1: "123 Main St"
+  SHIP_FROM_STREET2: ""
+  SHIP_FROM_CITY: "Highland"
+  SHIP_FROM_STATE: "IN"
+  SHIP_FROM_ZIP: "46322"
+  SHIP_FROM_PHONE: "2195550100"

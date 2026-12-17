@@ -1,0 +1,36 @@
+# Alert rules for kube-prometheus-stack (PrometheusRule). Apply with:  kubectl apply -f monitoring/prometheus-alerts.yaml
+# Metrics come from the backend's internal management port (8081, /actuator/prometheus).
+# Also set up an external uptime check (UptimeRobot, Better Stack...) on https://YOUR_DOMAIN/ and /api/cards.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tcg-store
+  namespace: tcg-store
+  labels: { release: kube-prometheus-stack }
+spec:
+  groups:
+    - name: tcg-store
+      rules:
+        - alert: BackendDown
+          expr: absent(up{namespace="tcg-store", pod=~"backend-.*"} == 1)
+          for: 3m
+          labels: { severity: critical }
+          annotations: { summary: "The store backend has been unreachable for 3 minutes" }
+        - alert: ServerErrors
+          expr: sum(increase(http_server_requests_seconds_count{namespace="tcg-store", status=~"5.."}[10m])) > 5
+          for: 0m
+          labels: { severity: warning }
+          annotations: { summary: "More than 5 server errors in 10 minutes (check Sentry and the logs)" }
+        - alert: EmailsFailing
+          expr: increase(tcg_emails_failed_total[1h]) > 0
+          labels: { severity: warning }
+          annotations: { summary: "Emails are failing to send (customers may not be getting confirmations). Check SMTP settings." }
+        - alert: DatabaseBackupFailed
+          expr: kube_job_failed{namespace="tcg-store", job_name=~"db-backup.*"} > 0
+          labels: { severity: critical }
+          annotations: { summary: "The nightly database backup failed" }
+        - alert: NoOrdersForAWhile
+          expr: increase(tcg_orders_paid_total[7d]) == 0
+          for: 1h
+          labels: { severity: info }
+          annotations: { summary: "No paid orders in 7 days. Fine if expected; otherwise check that checkout and the Stripe webhook still work." }

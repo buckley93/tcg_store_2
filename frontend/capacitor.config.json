@@ -1,0 +1,6 @@
+{
+  "appId": "com.example.tcgstore",
+  "appName": "TCG Store",
+  "webDir": "dist",
+  "server": { "androidScheme": "https" }
+}

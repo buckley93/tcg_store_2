@@ -1,0 +1,50 @@
+# Local / single-server stack:  cp .env.example .env  (fill it in)  then  docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tcgstore
+      POSTGRES_USER: tcg
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tcg -d tcgstore"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/tcgstore
+      DB_USER: tcg
+      CORS_ORIGINS: http://localhost:8081,http://localhost:5173
+    depends_on:
+      db: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY}
+    ports: ["8081:80"]
+    depends_on: [backend]
+
+  backup:                      # nightly pg_dump into ./backups (copy that folder OFF this machine too)
+    image: postgres:16-alpine
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGUSER: tcg
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: tcgstore
+      BACKUP_DIR: /backups
+      KEEP_DAYS: 14
+    volumes:
+      - ./scripts/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c", "sleep 300; while true; do /bin/sh /backup.sh || echo 'BACKUP FAILED'; sleep 86400; done"]
+
+volumes:
+  dbdata:

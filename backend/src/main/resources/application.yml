@@ -1,0 +1,103 @@
+server:
+  port: 8080
+  forward-headers-strategy: native     # real client IP behind nginx/ingress (rate limiting)
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tcgstore}
+    username: ${DB_USER:tcg}
+    password: ${DB_PASSWORD:tcg}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+sentry:
+  dsn: ${SENTRY_DSN:}                    # empty = error tracking off
+  environment: ${SENTRY_ENVIRONMENT:production}
+  send-default-pii: false                # never send emails, addresses or IPs to Sentry
+  traces-sample-rate: 0.0
+
+management:
+  server:
+    port: 8081                           # internal only: health + metrics. Never expose this port publicly.
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  jwt-secret: ${JWT_SECRET:change-me-change-me-change-me-change-me}   # >= 32 chars
+  jwt-ttl-minutes: 720
+  encryption-key: ${ENCRYPTION_KEY:}                                  # base64, 32 bytes (AES-256)
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173,capacitor://localhost,http://localhost}
+  owner-email: ${OWNER_EMAIL:owner@example.com}                       # gets "order paid" emails
+  mail-from: ${MAIL_FROM:no-reply@example.com}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}                 # used in emailed links (verify email, reset password)
+  admin-email: ${ADMIN_EMAIL:}
+  admin-password: ${ADMIN_PASSWORD:}
+  unpaid-order-minutes: 30
+  security:
+    max-failed-logins: 5                                              # then the account locks
+    lockout-minutes: 15
+    auth-requests-per-minute: 10                                      # per IP, for login/register/reset endpoints
+  order-retention-years: 7                                            # fulfilled/cancelled orders older than this are deleted
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+  price-tracker:                                                      # per-condition prices (NM/LP/MP/DMG)
+    api-key: ${PRICE_TRACKER_API_KEY:}
+    base-url: https://www.pokemonpricetracker.com/api/v2
+  price-charting:                                                     # graded slab values (paid PriceCharting subscription)
+    api-key: ${PRICECHARTING_API_KEY:}
+    base-url: https://www.pricecharting.com/api
+    graded-markup: 1.00                                               # multiplies PriceCharting's value (1.10 = +10%)
+  pricing:
+    cron: "0 0 4 * * *"                                               # daily 04:00 server time
+  resilience:                                                         # protects calls to Stripe-adjacent providers from overload
+    connect-timeout-ms: 5000
+    read-timeout-ms: 20000
+    max-attempts: 3                                                   # 1 try + 2 retries, only for network errors and HTTP 5xx
+    retry-delay-ms: 500                                               # doubles each retry (with jitter)
+    failure-threshold: 5                                              # consecutive failures before the circuit opens
+    open-seconds: 60                                                  # how long calls are paused once it opens
+    tracker-min-interval-ms: 1100                                     # price provider allows 60 calls/minute
+    charting-min-interval-ms: 1100                                    # PriceCharting allows 1 call/second
+  catalog:                                                            # local copy of every card, so searching is free and instant
+    language: english                                                 # only sets in this language are listed (when the provider says)
+    auto-download-new-sets: true                                      # download newly released sets automatically
+    daily-credit-budget: 15000                                        # most credits one download run may use (API plan = 20,000/day)
+    cron: "0 30 4 * * *"                                              # daily check for new sets / unfinished downloads
+  tax:
+    enabled: true                                                     # Stripe Tax (needs setup in the Stripe dashboard)
+  shipping:
+    easypost-api-key: ${EASYPOST_API_KEY:}
+    handling-fee: 0.00                                                # added to the carrier rate shown to customers
+    parcel:                                                           # one parcel per order; weights drive the rate
+      length-in: 9
+      width-in: 6
+      height-in: 2
+      base-weight-oz: 2.0                                             # mailer + padding
+      card-oz: 0.5                                                    # single in sleeve + toploader
+      graded-oz: 4.0                                                  # slab
+      merch-oz: 8.0                                                   # plush etc. (default)
+    from:
+      name: ${SHIP_FROM_NAME:}
+      street1: ${SHIP_FROM_STREET1:}
+      street2: ${SHIP_FROM_STREET2:}
+      city: ${SHIP_FROM_CITY:}
+      state: ${SHIP_FROM_STATE:}
+      zip: ${SHIP_FROM_ZIP:}
+      phone: ${SHIP_FROM_PHONE:}

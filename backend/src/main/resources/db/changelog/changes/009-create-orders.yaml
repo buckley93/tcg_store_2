@@ -1,0 +1,31 @@
+databaseChangeLog:
+  - changeSet:
+      id: 009-create-orders
+      author: tcgstore
+      changes:
+        - createTable:
+            tableName: orders
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true } }
+              - column: { name: user_id, type: BIGINT, constraints: { nullable: false, foreignKeyName: fk_order_user, references: users(id) } }
+              - column: { name: status, type: VARCHAR(20), constraints: { nullable: false } }
+              - column: { name: subtotal, type: "NUMERIC(10,2)", constraints: { nullable: false } }
+              - column: { name: shipping, type: "NUMERIC(10,2)", constraints: { nullable: false } }
+              - column: { name: tax, type: "NUMERIC(10,2)", defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: tax_calculation_id, type: VARCHAR(64) }
+              - column: { name: tax_transaction_id, type: VARCHAR(64) }
+              - column: { name: refunded_amount, type: "NUMERIC(10,2)", defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: refunded_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: total, type: "NUMERIC(10,2)", constraints: { nullable: false } }
+              - column: { name: shipping_carrier, type: VARCHAR(40) }
+              - column: { name: shipping_service, type: VARCHAR(80) }
+              - column: { name: shipment_id, type: VARCHAR(64) }
+              - column: { name: rate_id, type: VARCHAR(64) }
+              - column: { name: tracking_number, type: VARCHAR(80) }
+              - column: { name: tracking_url, type: VARCHAR(500) }
+              - column: { name: label_url, type: VARCHAR(500) }
+              - column: { name: shipping_address, type: TEXT, constraints: { nullable: false } }
+              - column: { name: stripe_payment_intent_id, type: VARCHAR(64), constraints: { unique: true } }
+              - column: { name: created_at, type: TIMESTAMP WITH TIME ZONE, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: paid_at, type: TIMESTAMP WITH TIME ZONE }
+              - column: { name: fulfilled_at, type: TIMESTAMP WITH TIME ZONE }

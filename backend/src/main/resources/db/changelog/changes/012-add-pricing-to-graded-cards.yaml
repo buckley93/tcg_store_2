@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-add-pricing-to-graded-cards
+      author: tcgstore
+      changes:
+        - addColumn:
+            tableName: graded_cards
+            columns:
+              - column: { name: price_charting_id, type: VARCHAR(20) }
+              - column: { name: auto_price, type: BOOLEAN, defaultValueBoolean: false, constraints: { nullable: false } }
+              - column: { name: price_updated_at, type: TIMESTAMP WITH TIME ZONE }

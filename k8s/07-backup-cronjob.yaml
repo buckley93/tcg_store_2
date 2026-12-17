@@ -1,0 +1,45 @@
+# Nightly pg_dump. First create the script ConfigMap from the repo file:
+#   kubectl -n tcg-store create configmap backup-script --from-file=backup.sh=scripts/backup.sh
+# A backup that lives only in the same cluster is not a real backup: copy /backups off-cluster
+# (see README "Backups"), or prefer your cloud provider's managed database with point-in-time recovery.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: backups, namespace: tcg-store }
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources: { requests: { storage: 20Gi } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: db-backup, namespace: tcg-store }
+spec:
+  schedule: "15 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5          # failed runs stay visible: alert on kube_job_failed
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: postgres:16-alpine
+              command: ["/bin/sh", "/scripts/backup.sh"]
+              env:
+                - { name: PGHOST, value: postgres }
+                - { name: PGUSER, value: tcg }
+                - { name: PGDATABASE, value: tcgstore }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: tcg-secrets, key: DB_PASSWORD } }
+                - { name: BACKUP_DIR, value: /backups }
+                - { name: KEEP_DAYS, value: "14" }
+              volumeMounts:
+                - { name: script, mountPath: /scripts }
+                - { name: backups, mountPath: /backups }
+          volumes:
+            - name: script
+              configMap: { name: backup-script }
+            - name: backups
+              persistentVolumeClaim: { claimName: backups }

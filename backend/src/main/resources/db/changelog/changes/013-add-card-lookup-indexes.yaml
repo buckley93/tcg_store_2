@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-add-card-lookup-indexes
+      author: tcgstore
+      changes:
+        - createIndex:
+            tableName: card_inventory
+            indexName: idx_card_inventory_set_name
+            columns:
+              - column: { name: set_name }
+        - createIndex:
+            tableName: card_inventory
+            indexName: idx_card_inventory_name
+            columns:
+              - column: { name: name }
+        - createIndex:
+            tableName: graded_cards
+            indexName: idx_graded_cards_set_name
+            columns:
+              - column: { name: set_name }
+        - createIndex:
+            tableName: graded_cards
+            indexName: idx_graded_cards_name
+            columns:
+              - column: { name: name }

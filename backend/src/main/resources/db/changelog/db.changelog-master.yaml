@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - include: { file: db/changelog/changes/001-create-users.yaml }
+  - include: { file: db/changelog/changes/002-create-addresses.yaml }
+  - include: { file: db/changelog/changes/003-create-saved-payment-methods.yaml }
+  - include: { file: db/changelog/changes/004-create-card-inventory.yaml }
+  - include: { file: db/changelog/changes/005-create-graded-cards.yaml }
+  - include: { file: db/changelog/changes/006-create-merch-items.yaml }
+  - include: { file: db/changelog/changes/007-create-carts.yaml }
+  - include: { file: db/changelog/changes/008-create-cart-items.yaml }
+  - include: { file: db/changelog/changes/009-create-orders.yaml }
+  - include: { file: db/changelog/changes/010-create-order-items.yaml }
+  - include: { file: db/changelog/changes/011-create-auth-tokens.yaml }
+  - include: { file: db/changelog/changes/012-add-pricing-to-graded-cards.yaml }
+  - include: { file: db/changelog/changes/013-add-card-lookup-indexes.yaml }
+  - include: { file: db/changelog/changes/014-create-catalog.yaml }

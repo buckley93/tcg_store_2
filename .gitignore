@@ -1,0 +1,9 @@
+.env
+node_modules/
+dist/
+target/
+*.iml
+.idea/
+k8s/secret.yaml
+backups/
+README.MD

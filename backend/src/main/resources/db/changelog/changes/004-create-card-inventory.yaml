@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-card-inventory
+      author: tcgstore
+      changes:
+        - createTable:
+            tableName: card_inventory
+            columns:
+              - column: { name: id, type: BIGINT, autoIncrement: true, constraints: { primaryKey: true } }
+              - column: { name: tcg_player_id, type: VARCHAR(20), constraints: { nullable: false } }
+              - column: { name: name, type: VARCHAR(200), constraints: { nullable: false } }
+              - column: { name: set_name, type: VARCHAR(200) }
+              - column: { name: card_number, type: VARCHAR(20) }
+              - column: { name: image_url, type: VARCHAR(500) }
+              - column: { name: variant, type: VARCHAR(40), defaultValue: auto, constraints: { nullable: false } }
+              - column: { name: condition, type: VARCHAR(3), constraints: { nullable: false } }
+              - column: { name: price, type: "NUMERIC(10,2)", constraints: { nullable: false } }
+              - column: { name: quantity, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: price_locked, type: BOOLEAN, defaultValueBoolean: false, constraints: { nullable: false } }
+              - column: { name: price_updated_at, type: TIMESTAMP WITH TIME ZONE }
+        - addUniqueConstraint: { tableName: card_inventory, columnNames: "tcg_player_id, variant, condition", constraintName: uq_card_variant_condition }
+        - sql: { sql: "ALTER TABLE card_inventory ADD CONSTRAINT ck_card_condition CHECK (condition IN ('NM','LP','MP','DMG'))" }
